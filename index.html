@@ -1,0 +1,88 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Grade Pilot</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f7f8;--card:#fff;--field:#fbfdfd;--hover:#eaf3f2;--ink:#152b34;--mut:#687c82;--line:#dce6e7;--blue:#087e78;--blue-dark:#06645f;--warn:#a65b00;--bad:#c4314b;--shadow:0 10px 30px #183c4610;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#101b20;--card:#17282d;--field:#122126;--hover:#203b3d;--ink:#edf5f3;--mut:#a1b4b5;--line:#304348;--blue:#42b7aa;--blue-dark:#68cdc0;--warn:#ffc06a;--bad:#ff8296;--shadow:0 10px 30px #0004}}
+:root[data-theme=dark]{--bg:#101b20;--card:#17282d;--field:#122126;--hover:#203b3d;--ink:#edf5f3;--mut:#a1b4b5;--line:#304348;--blue:#42b7aa;--blue-dark:#68cdc0;--warn:#ffc06a;--bad:#ff8296;--shadow:0 10px 30px #0004}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 'DM Sans',system-ui,sans-serif}
+header{background:linear-gradient(125deg,#102f39,#145b5a 72%,#217a70);color:#fff;padding:34px 20px 62px}
+.w{max-width:960px;margin:auto}h1,h2,h3,.big{font-family:Manrope,system-ui,sans-serif;margin:0 0 8px;line-height:1.18}h1{font-size:2.45rem;letter-spacing:-.04em}
+.top{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
+.dial{width:170px}.dial circle{fill:none;stroke-width:12;stroke-linecap:round}.dial #arc{stroke:#7ee0ff;transition:stroke-dasharray 1s cubic-bezier(.2,.8,.2,1)}.dial text{fill:#fff;text-anchor:middle;font-family:Manrope,system-ui,sans-serif}
+nav{display:flex;gap:6px;margin:-28px auto 22px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px;width:max-content;max-width:calc(100% - 24px);overflow:auto;box-shadow:var(--shadow)}
+button,.btn{font:700 14px 'DM Sans',sans-serif;border:0;border-radius:10px;padding:11px 17px;background:var(--blue);color:#fff;cursor:pointer;transition:transform .15s,background .15s,box-shadow .15s}
+button:hover{background:var(--blue-dark);box-shadow:0 5px 14px #087e7828}button:active{transform:scale(.98)}nav button,.ghost{background:none;color:var(--ink)}nav button:hover,.ghost:hover{background:var(--hover);color:var(--blue-dark);box-shadow:none}nav button.on{background:var(--blue);color:#fff}
+main{padding:0 16px 44px}.in{animation:in .3s ease}@keyframes in{from{opacity:0;transform:translateY(7px)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:14px;box-shadow:var(--shadow)}
+.g{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}label{font-size:12px;font-weight:700;color:var(--mut)}
+input,select{width:100%;font:inherit;padding:10px 11px;margin-top:5px;border:1px solid var(--line);border-radius:9px;background:var(--field);color:var(--ink);outline:none}
+input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px #087e781a}
+.warn{color:var(--warn)}.bad{color:var(--bad)}.mut{color:var(--mut)}.big{font-size:1.9rem;letter-spacing:-.03em}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}td,th{padding:10px 9px;border-bottom:1px solid var(--line);text-align:left}th{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+@media(max-width:600px){header{padding:26px 18px 54px}h1{font-size:2.1rem}.dial{width:128px}nav{justify-content:flex-start;width:calc(100% - 24px);border-radius:13px}nav button{padding:10px 13px}.card{padding:16px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<header><div class="w top"><div><h1>Grade Pilot</h1><div>M.Tech AI &amp; Robotics Engineering (FYIP, CBEGS)<br>Batch 2024–2029, Semester V, 24 credits</div></div>
+<svg class="dial" viewBox="0 0 160 160" aria-label="SGPA dial"><g transform="rotate(135 80 80)"><circle cx="80" cy="80" r="66" stroke="#ffffff35" stroke-dasharray="311 415"/><circle id="arc" cx="80" cy="80" r="66" stroke-dasharray="0 415"/></g><text id="dv" x="80" y="88" font-size="34">–</text><text x="80" y="112" font-size="13">SGPA</text></svg></div></header>
+<nav id="nav"></nav><main class="w" id="app"></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+//ENGINE
+const contrib=(v,max,w)=>v/max*w;
+function num(v,max){if(v===''||v==null)return null;const n=Number(v);return n>=0&&max>0&&n<=max?n:NaN}
+function gradeOf(score,R){const s=Math.round(score*1e6)/1e6;for(const [g,min,gp] of R.bands)if(s>=min)return{g,gp};
+if(s<35)return{g:'F',gp:R.f};if(s<=40)return{g:'P',gp:R.p};return R.gapGp===''?{g:'UNCONFIGURED',gp:null}:{g:R.gapName||'C',gp:Number(R.gapGp)}}
+const kind=c=>c==='SOL 1006'?'two':c==='MEP 3034'?'exp':'std';
+const keys=s=>s.type==='exp'?[]:s.type==='two'?['major','mst']:['major','mst','prac','pmax'];
+function calc(s,R){if(s.type==='exp'){const gp=s.exp==='P'?Number(R.p):R.bands.find(b=>b[0]===s.exp)?.[2];return gp==null?{err:'Choose your expected grade.'}:{g:s.exp+' (expected)',gp,est:true}}
+if(s.type==='two'){const x=num(s.major,35),y=num(s.mst,15);if(Number.isNaN(x)||Number.isNaN(y))return{err:'A mark is outside its allowed range.'};if(x===null||y===null)return{err:'Waiting for Major and MST.'};const m=x*2,t=y*2;return{m,t,p:null,score:m+t,...gradeOf(m+t,R)}}
+const a=num(s.major,70),b=num(s.mst,30),c=num(s.prac,Number(s.pmax));
+if([a,b,c].some(Number.isNaN))return{err:'A mark is outside its allowed range.'};
+if(a===null||b===null||c===null)return{err:'Waiting for '+[a===null&&'Major',b===null&&'MST',c===null&&'Practical and its maximum'].filter(Boolean).join(', ')+'.'};
+const m=contrib(a,70,53),t=contrib(b,30,22),p=contrib(c,Number(s.pmax),25),score=m+t+p;return{m,t,p,score,...gradeOf(score,R)}}
+function gpa(rows){let cr=0,pt=0;for(const r of rows){cr+=r.cr;pt+=r.pt}return cr?pt/cr:null}
+//END
+const S0=[['MEL 3030','Deep Learning',4],['MEL 3031','Robotic Systems Simulation',4],['MEL 3032','Robotic Kinematics and Dynamics',4],['MEL 3033','Thermodynamics',4],['Elective I','Elective Course – I (D.E.-I)',4],['SOL 1006','Drug Abuse: Problem, Management and Prevention',2],['MEP 3034','Minor Project',2]].map(([code,name,cr])=>({code,name,cr,type:kind(code),exp:'',major:'',mst:'',prac:'',pmax:''}));
+const fresh=()=>({subs:structuredClone(S0),R:{bands:[['O',91,10],['A+',81,9],['A',71,8],['B+',61,7],['B',51,6]],p:4.5,f:0,gapName:'',gapGp:''},hist:[],info:{name:'',roll:'',reg:'',session:''},it:'Pending',prov:false,currentCgpa:''});
+let D=fresh();try{D={...D,...JSON.parse(localStorage.getItem('gp1'))}}catch(e){}
+D.currentCgpa??='';D.subs.forEach(s=>{if(!s.type)s.type=kind(s.code)});
+const save=()=>{try{localStorage.setItem('gp1',JSON.stringify(D))}catch(e){}};
+const $=q=>document.querySelector(q),esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),f=n=>n==null?'–':n.toFixed(2);
+let tab='Marks',msg='';
+function result(){const rows=D.subs.map(s=>({...s,r:calc(s,D.R)})),ok=rows.filter(x=>x.r.gp!=null),complete=ok.length===rows.length;
+const pts=ok.map(x=>({cr:+x.cr,pt:x.cr*x.r.gp})),sg=complete||D.prov?gpa(pts):null;
+const all=[...D.hist.filter(h=>+h.cr>0&&h.pt!==''&&+h.pt<=h.cr*10).map(h=>({cr:+h.cr,pt:+h.pt})),...(complete?pts:[])];
+return{rows,complete,sg,est:rows.some(x=>x.r.est),cg:gpa(all),total:rows.reduce((a,x)=>a+ +x.cr,0),earned:ok.filter(x=>x.r.g!=='F').reduce((a,x)=>a+ +x.cr,0),pt:pts.reduce((a,x)=>a+x.pt,0)}}
+function dial(){const v=result().sg;$('#arc').style.strokeDasharray=`${(v||0)*31.1} 415`;$('#dv').textContent=v==null?'–':v.toFixed(2)}
+const field=(label,path,v,cls='')=>`<div><label>${label}<input class="${cls}" data-p="${path}" value="${esc(v)}"></label></div>`;
+const line=s=>{const r=calc(s,D.R);return r.err?`<span class="warn">${r.err}</span>`:r.est?`<b>${esc(r.g)}</b>: grade point ${r.gp}, credit points ${s.cr*r.gp}/${s.cr*10}`:s.type==='two'?`Total ${f(r.score/2)}/50. <b>${f(r.score)}/100, ${esc(r.g)}</b>${r.gp==null?' <span class="warn">Set the 41–50 rule in Settings.</span>':''}`:`Major ${f(r.m)}/53, MST ${f(r.t)}/22, Practical ${f(r.p)}/25. <b>${f(r.score)}/100, ${esc(r.g)}</b>${r.gp==null?' <span class="warn">Set the 41–50 rule in Settings.</span>':''}`};
+const views={
+Marks:()=>`${msg?`<p class="warn">${esc(msg)}</p>`:''}<div class="card"><h2>Student details</h2><div class="g">${['name','roll','reg','session'].map((k,i)=>field(['Student name','Roll number','Registration number','Exam session'][i],'info.'+k,D.info[k])).join('')}</div></div>
+${D.subs.map((s,i)=>`<div class="card"><div class="g">${field('Course code',`subs.${i}.code`,s.code)}${field('Subject',`subs.${i}.name`,s.name)}${field('Credits',`subs.${i}.cr`,s.cr)}</div><div class="g">${s.type==='exp'?`<div><label>Expected grade<select data-p="subs.${i}.exp"><option value="">Choose a grade</option>${['O','A+','A','B+','B','P'].map(g=>`<option ${s.exp===g?'selected':''}>${g}</option>`).join('')}</select></label></div>`:keys(s).map(k=>field({major:s.type==='two'?'Major /35':'Major /70',mst:s.type==='two'?'MST /15':'MST /30',prac:'Practical',pmax:'Practical max'}[k],`subs.${i}.${k}`,s[k])).join('')}</div><p id="l${i}">${line(s)}</p></div>`).join('')}
+<div class="card"><label>Industrial Training (MEP 3035, not counted in SGPA)<select data-p="it">${['Pending','Satisfactory','Unsatisfactory'].map(o=>`<option ${D.it===o?'selected':''}>${o}</option>`).join('')}</select></label></div><button data-a="go:Results">Confirm and calculate</button>`,
+Results:()=>{const x=result(),current=num(D.currentCgpa,10),newCgpa=x.sg!=null&&current!=null?(current+x.sg)/2:null;return`<div class="card g">${[[x.est?'SGPA (estimated)':'SGPA',f(x.sg)],[x.est?'CGPA from semester history (estimated)':'CGPA from semester history',f(x.cg)],['Subjects',x.rows.length],['Registered credits',x.total],['Earned credits',x.earned],['Credit points',x.pt]].map(([l,v])=>`<div><div class="big">${v}</div><label>${l}</label></div>`).join('')}</div>
+${x.complete?'':`<div class="card warn">SGPA is not final: some marks are missing or ungraded.<br><label><input type="checkbox" data-p="prov" ${D.prov?'checked':''} style="width:auto"> Show a provisional SGPA from graded subjects only</label></div>`}
+<div class="card"><h2>Updated CGPA calculator</h2><p class="mut">Enter your current CGPA to combine it with the SGPA calculated above.</p><label>Current CGPA (out of 10)<input type="number" min="0" max="10" step="0.01" data-p="currentCgpa" value="${esc(D.currentCgpa)}"></label><div id="newCgpa" class="big" style="margin-top:14px">New CGPA: ${f(newCgpa)}</div><p class="mut">New CGPA = (current CGPA + SGPA) / 2</p></div>
+<div class="card tw"><table><tr>${['Subject','Major','MST','Practical','Final','Grade','GP','Credits','Points'].map(h=>`<th>${h}</th>`).join('')}</tr>${x.rows.map(s=>`<tr><td>${esc(s.name)}</td>${[f(s.r.m),f(s.r.t),f(s.r.p),f(s.r.score),s.r.g||'Pending',s.r.gp??'–',s.cr,s.r.gp!=null?s.cr*s.r.gp+'/'+s.cr*10:'–'].map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</table></div>
+<p>Failed: ${x.rows.filter(s=>s.r.g==='F').length}. P grades: ${x.rows.filter(s=>s.r.g==='P').length}. Awaiting marks: ${x.rows.filter(s=>s.r.err).length}. Unconfigured: ${x.rows.filter(s=>s.r.g==='UNCONFIGURED').length}.</p>
+<button data-a="pdf">Download PDF report</button><p class="mut">${esc(msg)}</p>`},
+History:()=>`<div class="card"><h2>Previous semesters</h2><p class="mut">Enter credits and credit points from your own results. CGPA adds Semester V once it is final.</p>${D.hist.map((h,i)=>`<div class="g">${field('Semester',`hist.${i}.sem`,h.sem)}${field('Credits',`hist.${i}.cr`,h.cr)}${field('Credit points',`hist.${i}.pt`,h.pt)}<button class="ghost" data-a="delh:${i}">Remove</button></div>`).join('')}<p><button data-a="addh">Add semester</button></p><div class="big">CGPA ${f(result().cg)}</div></div>`,
+Settings:()=>`<div class="card"><h2>Grading rules</h2>${D.R.bands.map((b,i)=>`<div class="g">${field('Grade',`R.bands.${i}.0`,b[0])}${field('Minimum marks',`R.bands.${i}.1`,b[1])}${field('Grade point',`R.bands.${i}.2`,b[2])}</div>`).join('')}<div class="g">${field('P point (35–40)','R.p',D.R.p)}${field('F point (provisional)','R.f',D.R.f)}${field('41–50 grade name','R.gapName',D.R.gapName)}${field('41–50 grade point','R.gapGp',D.R.gapGp)}</div><p class="mut">Leave the 41–50 point empty until the university confirms it.</p></div>
+<div class="card"><h2>Subjects</h2>${D.subs.map((s,i)=>`<div class="g"><p>${esc(s.code)}, ${esc(s.name)}</p><div><label>Assessment<select data-p="subs.${i}.type">${[['std','Major 70, MST 30, practical'],['two','Major 35, MST 15'],['exp','Expected grade']].map(([v,l])=>`<option value="${v}" ${s.type===v?'selected':''}>${l}</option>`).join('')}</select></label></div><button class="ghost" data-a="dels:${i}">Remove</button></div>`).join('')}<button data-a="adds">Add subject</button> <button class="ghost" data-a="reset">Reset all data</button></div>`};
+function render(){$('#nav').innerHTML=Object.keys(views).map(t=>`<button class="${t===tab?'on':''}" data-a="go:${t}">${t}</button>`).join('');$('#app').innerHTML=`<div class="in">${views[tab]()}</div>`;dial()}
+document.addEventListener('input',e=>{const p=e.target.dataset.p;if(!p)return;const k=p.split('.'),last=k.pop(),o=k.reduce((a,b)=>a[b],D);
+if(k.length)o[last]=e.target.type==='checkbox'?e.target.checked:e.target.value;else D[last]=e.target.type==='checkbox'?e.target.checked:e.target.value;if(p.startsWith('R.bands')&&last!=='0')o[last]=Number(o[last]);
+if(k[0]==='subs'){const el=$('#l'+k[1]);if(el)el.innerHTML=line(o)}save();dial();if(p==='prov')render();if(p==='currentCgpa'&&tab==='Results'){const x=result(),current=num(D.currentCgpa,10),el=$('#newCgpa');if(el)el.textContent='New CGPA: '+f(x.sg!=null&&current!=null?(current+x.sg)/2:null)}});
+document.addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;const [c,v]=a.split(':');
+if(c==='go'){tab=v;msg='';scrollTo(0,0)}if(c==='addh')D.hist.push({sem:'',cr:'',pt:''});if(c==='delh')D.hist.splice(v,1);
+if(c==='adds'){D.subs.push({code:'',name:'New subject',cr:4,major:'',mst:'',prac:'',pmax:''});tab='Marks'}if(c==='dels')D.subs.splice(v,1);
+if(c==='reset'){if(e.target.textContent!=='Tap again to erase'){e.target.textContent='Tap again to erase';return}D=fresh()}
+if(c==='pdf')return pdf();save();render()});
+async function pdf(){try{const x=result(),d=new jspdf.jsPDF();let y=16;const t=(s,z=10)=>{d.setFontSize(z);for(const l of d.splitTextToSize(String(s).replace(/–/g,'-'),180)){if(y>282){d.addPage();y=16}d.text(l,14,y);y+=z*.55}};
+t('Unofficial Academic Performance Calculation Report',15);t('M.Tech. Artificial Intelligence and Robotics Engineering (FYIP - CBEGS). Batch 2024-2029, Semester V');t(`Name: ${D.info.name}   Roll: ${D.info.roll}   Registration: ${D.info.reg}   Session: ${D.info.session}`);
+for(const s of x.rows){y+=3;t(`${s.code}  ${s.name}`,11);t(s.type==='exp'?'Grade expected by the student, not yet awarded':s.type==='two'?`Marks: Major ${s.major||'-'}/35, MST ${s.mst||'-'}/15 (no practical)`:`Marks: Major ${s.major||'-'}/70, MST ${s.mst||'-'}/30, Practical ${s.prac||'-'}/${s.pmax||'-'}`);t(s.r.err?s.r.err:s.r.est?`Grade ${s.r.g}, GP ${s.r.gp}, Credits ${s.cr}, Points ${s.cr*s.r.gp}`:s.type==='two'?`Score ${f(s.r.score)}/100. Grade ${s.r.g}, GP ${s.r.gp??'-'}, Credits ${s.cr}, Points ${s.r.gp==null?'-':s.cr*s.r.gp}`:`Weighted ${f(s.r.m)} + ${f(s.r.t)} + ${f(s.r.p)} = ${f(s.r.score)}. Grade ${s.r.g}, GP ${s.r.gp??'-'}, Credits ${s.cr}, Points ${s.r.gp==null?'-':s.cr*s.r.gp}`)}
+ y+=4;const current=num(D.currentCgpa,10),updated=x.sg!=null&&current!=null?(current+x.sg)/2:null;t(`SGPA: ${f(x.sg)}${x.complete?'':' (not final)'}   CGPA: ${f(x.cg)}   Industrial Training: ${D.it}`,12);t(`New CGPA (simple average): ${f(updated)}`);
+d.save('grade-pilot-report.pdf')}catch(e){msg='PDF report could not be generated: '+(e.message||'Please try again.');render()}}
+render();
+</script></body></html>
